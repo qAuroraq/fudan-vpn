@@ -40,9 +40,10 @@ class VPNController:
         self._splitter_thread = None
         self.connected = False
 
-    def start_tunnel(self, oauth2_code=None, username=None, password=None):
-        self.engine.start(oauth2_code=oauth2_code, username=username, password=password)
-        if not self.engine.wait_until_listening(timeout=30):
+    def start_tunnel(self, oauth2_code=None, username=None, password=None, interactive=False):
+        self.engine.start(oauth2_code=oauth2_code, username=username,
+                          password=password, interactive=interactive)
+        if not self.engine.wait_until_listening(timeout=60):
             log.error("隧道未能建立，日志：\n%s", self.engine.logs())
             self.engine.stop()
             raise EngineError("隧道建立失败，请检查日志")
@@ -54,11 +55,11 @@ class VPNController:
             upstream=("127.0.0.1", UPSTREAM_PORT),
         )
 
-    def connect(self, oauth2_code=None, username=None, password=None):
+    def connect(self, oauth2_code=None, username=None, password=None, interactive=False):
         """完整连接流程：隧道 -> 分流器 -> 接管系统代理。"""
         if self.connected:
             return
-        self.start_tunnel(oauth2_code, username, password)
+        self.start_tunnel(oauth2_code, username, password, interactive)
         self.start_splitter()
         proxy_manager.set_socks_proxy(SPLITTER_PORT)
         proxy_manager.enable_socks_proxy()
@@ -85,9 +86,14 @@ def run_cli(args):
     """命令行模式。"""
     ctrl = VPNController()
     try:
+        # interactive=True：登录时的回调地址输入直接透传到终端
         ctrl.connect(oauth2_code=args.oauth2_code,
-                     username=args.username, password=args.password)
-        print("复旦校园 VPN 已连接。按 Ctrl+C 断开。")
+                     username=args.username, password=args.password,
+                     interactive=True)
+        print("")
+        print("复旦校园 VPN 已连接 ✓")
+        print("  校园网域名/内网 -> 复旦隧道；其余 -> Clash(7890)")
+        print("  按 Ctrl+C 断开")
         import time
         while True:
             time.sleep(1)

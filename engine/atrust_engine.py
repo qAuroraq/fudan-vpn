@@ -82,8 +82,13 @@ class ATTrustEngine:
         return cmd
 
     def start(self, oauth2_code: str | None = None, username: str | None = None,
-              password: str | None = None) -> None:
-        """启动隧道进程（非阻塞）。"""
+              password: str | None = None, interactive: bool = False) -> None:
+        """启动隧道进程（非阻塞）。
+
+        interactive=True 时，stdin/stdout/stderr 直接透传到终端，
+        用于 CLI 模式下 zju-connect 的 OAuth2 回调地址输入交互；
+        否则用管道收集日志（GUI 模式）。
+        """
         if self.running:
             raise EngineError("隧道引擎已在运行")
 
@@ -91,19 +96,25 @@ class ATTrustEngine:
         self._stdout = []
         self._stderr = []
         try:
-            self._proc = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                bufsize=1,
-            )
+            if interactive:
+                # 前台交互：标准流全部透传，登录提示/输入都直接可见
+                self._proc = subprocess.Popen(cmd)
+            else:
+                self._proc = subprocess.Popen(
+                    cmd,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    bufsize=1,
+                )
         except FileNotFoundError as exc:
             raise EngineError(f"未找到 zju-connect 二进制：{self.binary_path}") from exc
 
-        # 后台读取输出，避免管道阻塞
-        threading.Thread(target=self._drain, args=(self._proc.stdout, self._stdout), daemon=True).start()
-        threading.Thread(target=self._drain, args=(self._proc.stderr, self._stderr), daemon=True).start()
+        # 仅后台模式需要收集日志（交互模式标准流已透传）
+        if not interactive:
+            threading.Thread(target=self._drain, args=(self._proc.stdout, self._stdout), daemon=True).start()
+            threading.Thread(target=self._drain, args=(self._proc.stderr, self._stderr), daemon=True).start()
 
     @staticmethod
     def _drain(pipe, sink: list[str]) -> None:
