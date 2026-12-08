@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import os
+import socket
 import subprocess
 import threading
 import time
@@ -74,6 +75,9 @@ class ATTrustEngine:
             "-tcp-tunnel-mode",                     # 仅 TCP 隧道，无需 TUN/root 权限
             "-auto-detect-interface",               # 绑定物理网卡，绕过 Clash TUN 劫持
         ]
+        # 用公共 DNS 解析服务器域名，避免被 Clash fake-ip 污染的系统 DNS 干扰
+        # （tcp 优先，穿透 TUN 的 DNS 劫持更稳）
+        cmd += ["-local-dns-server", "223.5.5.5"]
         if oauth2_code:
             cmd += ["-oauth2-code", oauth2_code]
         if username:

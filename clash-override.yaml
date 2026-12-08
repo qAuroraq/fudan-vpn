@@ -1,0 +1,32 @@
+# 复旦校园 VPN 共存覆写配置（Clash Party / mihomo-party）
+#
+# 作用：让 fudan-vpn（aTrust 隧道）的底层流量不被 Clash 的 TUN / fake-ip 劫持，
+#       从而实现「校园网 + 外网」同时可用。
+#
+# 原理：
+#   1. fake-ip-filter 加入复旦域名，让这些域名的 DNS 走真实解析，不被污染成 198.18.x.x
+#   2. rules 最前面加入直连规则，让这些域名的流量直接出网，不进代理节点
+#
+# 使用方法（Clash Party GUI）：
+#   1. 左侧「覆写」→「新建」→ 粘贴本文件内容，命名如「复旦VPN共存」
+#   2. 左侧「订阅」→ 找到你正在用的订阅 → 三点菜单「编辑信息」
+#   3. 在「覆写」下拉里选中刚建的「复旦VPN共存」
+#   4. 重新加载订阅（或重启 Clash）
+#
+# 注意：本文件只改「排除复旦流量」这一件事，不动你机场的节点和其他规则。
+
+# ---- DNS 层：复旦域名不走 fake-ip ----
+dns:
+  fake-ip-filter:
+    - "vpn.fudan.edu.cn"
+    - "id.fudan.edu.cn"
+    - "*.fudan.edu.cn"
+    - "fudan.edu.cn"
+
+# ---- 规则层：复旦流量直连（插入到所有规则最前面）----
++rules:
+  - DOMAIN-SUFFIX,vpn.fudan.edu.cn,🎯 本地直连
+  - DOMAIN-SUFFIX,id.fudan.edu.cn,🎯 本地直连
+  - DOMAIN-SUFFIX,fudan.edu.cn,🎯 本地直连
+  - IP-CIDR,10.0.0.0/8,🎯 本地直连,no-resolve
+  - IP-CIDR,172.16.0.0/12,🎯 本地直连,no-resolve
