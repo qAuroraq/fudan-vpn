@@ -26,8 +26,9 @@ from typing import Optional
 
 import socks
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_RULES_FILE = PROJECT_ROOT / "rules.conf"
+from . import paths
+
+DEFAULT_RULES_FILE = paths.rules_file()
 
 # 动作
 TUNNEL = "TUNNEL"

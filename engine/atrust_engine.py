@@ -17,9 +17,8 @@ import threading
 import time
 from pathlib import Path
 
-# 项目根目录（本文件位于 engine/ 子目录）
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-BIN_DIR = PROJECT_ROOT / "bin"
+from . import paths
+
 BINARY_NAME = "zju-connect"
 
 # 复旦 aTrust 服务器
@@ -32,7 +31,7 @@ FUDAN_AUTH_TYPE = "auth/httpsOauth2"
 SOCKS_BIND = "127.0.0.1:1080"          # 裸隧道口：所有流量都从复旦出口（排错用）
 SPLIT_BIND = "127.0.0.1:1082"          # 分流口：由 Python 分流器监听（本项目的核心）
 
-CLIENT_DATA_FILE = PROJECT_ROOT / "client_data.json"
+CLIENT_DATA_FILE = paths.client_data_file()
 
 
 class EngineError(Exception):
@@ -54,7 +53,7 @@ class ATTrustEngine:
     # ------------------------------------------------------------------
     @property
     def binary_path(self) -> Path:
-        return BIN_DIR / BINARY_NAME
+        return paths.bin_dir() / BINARY_NAME
 
     @property
     def running(self) -> bool:
@@ -152,7 +151,7 @@ class ATTrustEngine:
 def get_auth_info() -> list[dict]:
     """查询复旦 aTrust 支持的认证方式（不登录）。"""
     proc = subprocess.run(
-        [str(BIN_DIR / BINARY_NAME), "-protocol", "atrust",
+        [str(paths.bin_dir() / BINARY_NAME), "-protocol", "atrust",
          "-server", FUDAN_SERVER, "-port", str(FUDAN_PORT), "-auth-info"],
         capture_output=True, text=True, timeout=30,
     )

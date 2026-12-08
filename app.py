@@ -166,7 +166,8 @@ def run_gui():
 
         def edit_rules(self, _):
             import subprocess
-            rules = Path(__file__).resolve().parent / "rules.conf"
+            from engine import paths
+            rules = paths.rules_file()
             subprocess.Popen(["open", "-a", "TextEdit", str(rules)])
 
     FudanVPNApp().run()
