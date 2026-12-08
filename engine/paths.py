@@ -13,19 +13,23 @@ from pathlib import Path
 
 
 def _is_frozen() -> bool:
-    """是否运行在打包后的 .app 中（py2app 会设置 sys.frozen）。"""
-    return getattr(sys, "frozen", False)
+    """是否运行在打包后的 .app 中。
+
+    py2app 打包运行时设置 RESOURCEPATH 环境变量，这是最可靠的判断依据
+    （新版 py2app 不再设置 sys.frozen，不能依赖它）。
+    """
+    return "RESOURCEPATH" in os.environ
 
 
 def resource_dir() -> Path:
     """返回资源文件所在目录。
 
     - 源码运行：项目根目录（engine/ 的上一级）
-    - 打包运行：.app/Contents/Resources/
+    - 打包运行：.app/Contents/Resources/（由 RESOURCEPATH 指定）
     """
     if _is_frozen():
-        # py2app：资源都在 Contents/Resources/ 下
-        return Path(sys.executable).resolve().parent / "Resources"
+        # py2app：资源都在 Contents/Resources/ 下，环境变量直接给出
+        return Path(os.environ["RESOURCEPATH"]).resolve()
     # 源码运行：本文件位于 engine/ 子目录，项目根目录是其上一级
     return Path(__file__).resolve().parent.parent
 
