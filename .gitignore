@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+client_data.json
+*.log
+.DS_Store
+dist/
+build/
+*.egg-info/
