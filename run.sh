@@ -22,8 +22,8 @@ echo "连接后："
 echo "  - 校园网域名 / 内网网段 -> 复旦 aTrust 隧道"
 echo "  - 其余流量 -> 本机 Clash (127.0.0.1:7890)"
 echo ""
-echo "首次登录需要扫码/复制回调地址，之后会记住会话。"
+echo "会自动打开浏览器让你登录，登录成功后自动建立隧道。"
 echo ""
 
-# 直接进入 CLI 模式；登录交互交给 zju-connect 引擎
+# 进入 CLI 模式：自动抓取 OAuth2 code 或走交互式登录
 "$VENV_PY" app.py --cli "$@"

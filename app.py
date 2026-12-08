@@ -82,14 +82,76 @@ class VPNController:
         self.disconnect()
 
 
+def _acquire_oauth2_code(no_browser: bool = False) -> str | None:
+    """自动化获取 OAuth2 授权码。
+
+    优先尝试通过 Chrome CDP 自动抓取；失败则回退到手动粘贴。
+    返回 code，若用户选择交互式则返回 None。
+    """
+    # 先尝试自动化抓取
+    code = _capture_code_auto(no_browser)
+    if code:
+        return code
+
+    # 回退：手动粘贴回调地址
+    print("")
+    print("=" * 60)
+    print("自动抓取未成功，改用手动方式：")
+    print("  1. 打开浏览器，访问登录页并完成 UIS 登录")
+    print("  2. 用开发者工具（Network 勾选 Preserve log）")
+    print("     找到含 passport/v1/auth/httpsOauth2?code= 的请求")
+    print("  3. 复制完整 URL 粘贴到下面（或直接输入 code= 的值）")
+    print("     （留空则回到交互式登录）")
+    print("=" * 60)
+    raw = input("回调 URL / code：").strip()
+    if not raw:
+        return None
+    if "code=" in raw:
+        import urllib.parse
+        parsed = urllib.parse.urlparse(raw)
+        code = urllib.parse.parse_qs(parsed.query).get("code", [""])[0]
+        return code or None
+    return raw
+
+
+def _capture_code_auto(no_browser: bool = False) -> str | None:
+    """通过 Chrome CDP 自动捕获 code。"""
+    try:
+        from login import capture_code_via_cdp, _start_chrome_debug, manual_fallback
+    except ImportError:
+        return None
+
+    if no_browser:
+        return None
+
+    chrome_proc = _start_chrome_debug()
+    if chrome_proc is None:
+        return None
+    try:
+        code = capture_code_via_cdp()
+        return code
+    except RuntimeError as exc:
+        print(f"\n[自动抓取失败] {exc}")
+        return None
+    finally:
+        if chrome_proc.poll() is None:
+            chrome_proc.terminate()
+
+
 def run_cli(args):
     """命令行模式。"""
+    code = args.oauth2_code
+    if not code:
+        code = _acquire_oauth2_code(no_browser=args.no_browser)
+
     ctrl = VPNController()
     try:
-        # interactive=True：登录时的回调地址输入直接透传到终端
-        ctrl.connect(oauth2_code=args.oauth2_code,
-                     username=args.username, password=args.password,
-                     interactive=True)
+        if code:
+            # 已有 code：直接以 -oauth2-code 方式建立隧道（非交互）
+            ctrl.connect(oauth2_code=code, interactive=False)
+        else:
+            # 无 code：走 zju-connect 的交互式登录（stdin 透传）
+            ctrl.connect(interactive=True)
         print("")
         print("复旦校园 VPN 已连接 ✓")
         print("  校园网域名/内网 -> 复旦隧道；其余 -> Clash(7890)")
@@ -185,6 +247,8 @@ def main():
     parser.add_argument("--oauth2-code", help="OAuth2 授权码")
     parser.add_argument("--username", help="学号")
     parser.add_argument("--password", help="密码")
+    parser.add_argument("--no-browser", action="store_true",
+                        help="不自动打开浏览器，直接手动粘贴回调地址")
     parser.add_argument("--auth-info", action="store_true",
                         help="仅查询认证方式并退出")
     args = parser.parse_args()

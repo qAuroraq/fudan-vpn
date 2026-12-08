@@ -53,15 +53,26 @@ python3 app.py
 ### 命令行
 
 ```bash
+# 一键启动（推荐）：自动打开浏览器抓取授权码，登录后自动建立隧道
+./run.sh
+
 # 查询认证方式
 python3 app.py --auth-info
 
-# OAuth2 授权码登录
+# 手动指定授权码（跳过浏览器自动抓取）
 python3 app.py --cli --oauth2-code <code>
 
-# 账号密码登录
-python3 app.py --cli --username <学号> --password <密码>
+# 不自动开浏览器，手动粘贴回调地址
+python3 app.py --cli --no-browser
 ```
+
+`./run.sh` 会自动：
+
+1. 打开一个独立的 Chrome 窗口（通过 Chrome DevTools 协议监听网络）
+2. 你在里面完成复旦 UIS 登录（学号 + 密码 + 二次认证/扫码）
+3. 登录成功后自动捕获授权码，建立隧道、启动分流器、接管系统代理
+
+全程无需手动复制回调地址。
 
 ## 分流规则
 
