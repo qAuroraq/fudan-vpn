@@ -219,8 +219,16 @@ def run_gui():
 
         def _do_connect(self):
             try:
-                ctrl.connect(oauth2_code=oauth2_code[0],
-                             username=username[0], password=password[0])
+                code = oauth2_code[0]
+                if not code and not username[0]:
+                    # 无凭据：自动打开浏览器抓取授权码
+                    self.menu["状态：未连接"].title = "状态：请在浏览器登录..."
+                    code = _capture_code_auto()
+                    if not code:
+                        raise EngineError("未能自动获取授权码，请重试")
+                ctrl.connect(oauth2_code=code,
+                             username=username[0], password=password[0],
+                             interactive=False)
                 self.menu["状态：未连接"].title = "状态：已连接 ✓"
                 rumps.notification("复旦 VPN", "连接", "已连接：校园网 + 外网同时可用")
             except Exception as exc:  # noqa: BLE001
