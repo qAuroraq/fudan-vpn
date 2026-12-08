@@ -72,6 +72,7 @@ class ATTrustEngine:
             "-http-bind", "",                       # 关闭 HTTP 代理
             "-client-data-file", str(CLIENT_DATA_FILE),
             "-tcp-tunnel-mode",                     # 仅 TCP 隧道，无需 TUN/root 权限
+            "-auto-detect-interface",               # 绑定物理网卡，绕过 Clash TUN 劫持
         ]
         if oauth2_code:
             cmd += ["-oauth2-code", oauth2_code]
